@@ -146,6 +146,42 @@ public sealed class RegressionTests : IDisposable
         await WaitAsync(item, DownloadStatus.Completed);
     }
 
+    [Fact]
+    public async Task SubStream_PausedThenResumed_ContinuesFromSavedSegments()
+    {
+        // What YtDlpDownloader does for a paused YouTube stream: second run gets the saved segments back.
+        using var server = new TestServer(4 * 1024 * 1024) { DelayPerChunkMs = 4 };
+        var url = server.BaseUrl + "/file.bin";
+        var len = (long)server.Blob.Length;
+        var dl = new HttpDownloader(new SpeedLimiter());
+        var parent = new DownloadItem { Url = url, SaveDir = _dir, Connections = 4 };
+        var dest = Path.Combine(_dir, ".item.s0.bin");
+
+        using (var cts = new CancellationTokenSource())
+        {
+            var first = dl.DownloadSubStreamAsync(parent, url, dest, len, 0, len, null, cts.Token);
+            var until = DateTime.UtcNow.AddSeconds(15);
+            while (parent.Segments.Sum(s => s.Downloaded) < 1024 * 1024 && DateTime.UtcNow < until) await Task.Delay(50);
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        }
+
+        var saved = parent.Segments;
+        var done = saved.Sum(s => s.Downloaded);
+        Assert.InRange(done, 1, len - 1);
+        Assert.True(File.Exists(dest + ".tgpart"));
+
+        server.DelayPerChunkMs = 0;
+        var sentBefore = Interlocked.Read(ref server.BytesSent);
+        var bytes = await dl.DownloadSubStreamAsync(parent, url, dest, len, 0, len, null, CancellationToken.None,
+            resumeSegments: saved);
+
+        Assert.Equal(len, bytes);
+        Assert.Equal(TestServer.Sha(server.Blob), TestServer.Sha(File.ReadAllBytes(dest)));
+        var resent = Interlocked.Read(ref server.BytesSent) - sentBefore;
+        Assert.True(resent < len - done / 2, $"resent {resent} of {len} although {done} were already saved");
+    }
+
     // ------------------------------------------------------------------ http
 
     [Fact]

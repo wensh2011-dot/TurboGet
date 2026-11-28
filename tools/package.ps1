@@ -67,11 +67,45 @@ if (Test-Path $ytdlpSrc) {
     Copy-Item $ytdlpSrc (Join-Path $toolsDst 'yt-dlp.exe') -Force
 }
 # ffmpeg enables 1080p+ merging, MP3 conversion and HLS muxing; Ffmpeg.Find() looks in <exe>\tools.
+# It is too big for git (GitHub rejects files > 100 MB), so it is fetched once into tools\ (git-ignored),
+# pinned to a version and verified against its SHA-256 before use.
 $ffmpegSrc = Join-Path $root 'tools\ffmpeg.exe'
+$ffmpegLicense = Join-Path $root 'tools\ffmpeg-LICENSE.txt'
+if (-not (Test-Path $ffmpegSrc)) {
+    $ffVer = '9.1'
+    $ffSha = 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+    $ffUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$ffVer-essentials_build.zip"
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('turboget-ffmpeg-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force $work | Out-Null
+    try {
+        Write-Host "Downloading ffmpeg $ffVer (~114 MB, first build only)..."
+        $zip = Join-Path $work 'ffmpeg.zip'
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -UseBasicParsing -Uri $ffUrl -OutFile $zip
+        $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+        if ($actual -ne $ffSha) { throw "checksum mismatch (got $actual)" }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            $exe = $archive.Entries | Where-Object { $_.FullName -like '*/bin/ffmpeg.exe' } | Select-Object -First 1
+            if (-not $exe) { throw 'ffmpeg.exe not found in the archive' }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($exe, $ffmpegSrc, $true)
+            $lic = $archive.Entries | Where-Object { $_.FullName -match '^[^/]+/LICENSE(\.txt)?$' } | Select-Object -First 1
+            if ($lic) { [IO.Compression.ZipFileExtensions]::ExtractToFile($lic, $ffmpegLicense, $true) }
+        } finally { $archive.Dispose() }
+        Write-Host "ffmpeg $ffVer verified and saved to tools\ffmpeg.exe"
+    } catch {
+        Write-Host "Warning: could not fetch ffmpeg ($($_.Exception.Message)); packaging without it."
+    } finally {
+        Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 if (Test-Path $ffmpegSrc) {
     Copy-Item $ffmpegSrc (Join-Path $toolsDst 'ffmpeg.exe') -Force
+    # ffmpeg is GPL: its license must ship alongside the binary.
+    if (Test-Path $ffmpegLicense) { Copy-Item $ffmpegLicense (Join-Path $toolsDst 'ffmpeg-LICENSE.txt') -Force }
 } else {
-    Write-Host "Note: tools\ffmpeg.exe not found - package will work without high-quality merge / MP3."
+    Write-Host "Note: no ffmpeg - package will work without high-quality merge / MP3."
 }
 
 $readme = @"
@@ -81,10 +115,10 @@ $readme = @"
 
 1. Run: TurboGet-Setup.exe
 2. Click the Install button to automatically:
-   - Trust the digital security certificate (TurboGet-Certificate.cer)
-   - Install TurboGet and all 16-channel acceleration tools
+   - Install TurboGet and all 16-channel acceleration tools (yt-dlp, ffmpeg)
    - Create Desktop & Start Menu shortcuts
    - Copy TurboGet-Extension to your Desktop
+   (Optional checkbox: trust the self-signed TurboGet-Certificate.cer on this PC.)
 
 3. To enable the Browser Extension (Chrome / Edge / Brave):
    - Open chrome://extensions (or edge://extensions)

@@ -4,3 +4,6 @@ dist/
 .vs/
 *.user
 TestResults/
+# Fetched and checksum-verified by tools/package.ps1 (too large for GitHub's 100 MB file limit)
+tools/ffmpeg.exe
+tools/ffmpeg-LICENSE.txt

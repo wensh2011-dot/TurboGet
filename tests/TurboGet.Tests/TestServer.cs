@@ -17,6 +17,8 @@ public sealed class TestServer : IDisposable
     public int DropAfterBytes { get; set; }
     public int DropCount { get; set; }
     public int RequestCount;
+    /// <summary>Total body bytes written to clients.</summary>
+    public long BytesSent;
     public readonly Dictionary<string, byte[]> Files = new();
     /// <summary>path → absolute URL to redirect to (e.g. another host).</summary>
     public readonly Dictionary<string, string> Redirects = new();
@@ -99,6 +101,7 @@ public sealed class TestServer : IDisposable
                 var n = (int)Math.Min(chunk, len - sent);
                 await c.Response.OutputStream.WriteAsync(data.AsMemory((int)(from + sent), n));
                 sent += n;
+                Interlocked.Add(ref BytesSent, n);
                 if (willDrop && sent >= DropAfterBytes) { c.Response.Abort(); return; }
                 if (DelayPerChunkMs > 0) await Task.Delay(DelayPerChunkMs);
             }

@@ -291,6 +291,7 @@ public sealed class YtDlpDownloader
 
         // Step 3: Fallback to yt-dlp with 16 concurrent fragments & 10M HTTP chunking
         await DownloadWithYtDlpFallbackAsync(ytdlp, item, fmt, isAudio, ct).ConfigureAwait(false);
+        CleanupStreamParts(item); // parts from an earlier direct-stream attempt are not needed any more
     }
 
     private async Task DownloadWithMultiSegmentEngineAsync(
@@ -319,15 +320,35 @@ public sealed class YtDlpDownloader
                 var partPath = Path.Combine(item.SaveDir, $".{item.Id:N}.s{i}.{s.Ext}");
                 tempFiles.Add(partPath);
 
+                // A stream finished in an earlier run (the part is only moved into place once complete): reuse it.
+                if (File.Exists(partPath) && (s.Size <= 0 || new FileInfo(partPath).Length == s.Size))
+                {
+                    completedOffset += new FileInfo(partPath).Length;
+                    continue;
+                }
+
+                // The stream that was in progress when the download was paused: the stream URL is fresh
+                // (they expire), but the byte layout of the same format is the same, so the saved segments
+                // stay valid. A size mismatch is caught by HttpDownloader and restarts that stream cleanly.
+                var resume = item.YtStreamIndex == i && item.YtStreamExt == s.Ext && item.YtStreamTotal > 0
+                             && (s.Size <= 0 || s.Size == item.YtStreamTotal)
+                             && item.Segments.Count > 0 && File.Exists(partPath + ".tgpart");
+
+                item.YtStreamIndex = i;
+                item.YtStreamExt = s.Ext;
+                if (!resume) item.YtStreamTotal = s.Size;
+
                 var bytes = await httpDownloader.DownloadSubStreamAsync(
                     item,
                     s.Url,
                     partPath,
-                    s.Size,
+                    resume ? item.YtStreamTotal : s.Size,
                     completedOffset,
                     grandTotal,
                     s.UserAgent,
-                    ct).ConfigureAwait(false);
+                    ct,
+                    resumeSegments: resume ? item.Segments : null,
+                    onLengthKnown: len => item.YtStreamTotal = len).ConfigureAwait(false);
 
                 completedOffset += bytes;
             }
@@ -393,12 +414,27 @@ public sealed class YtDlpDownloader
         finally
         {
             item.Speed = 0;
-            foreach (var tf in tempFiles)
+            // On pause/cancel keep the parts so the next run resumes; on success or real failure
+            // (which falls back to yt-dlp) they are no longer useful.
+            if (!ct.IsCancellationRequested) CleanupStreamParts(item);
+        }
+    }
+
+    /// <summary>Deletes this item's hidden per-stream part files and forgets the stream resume state.</summary>
+    public static void CleanupStreamParts(DownloadItem item)
+    {
+        item.YtStreamIndex = -1;
+        item.YtStreamExt = null;
+        item.YtStreamTotal = -1;
+        try
+        {
+            if (!Directory.Exists(item.SaveDir)) return;
+            foreach (var f in Directory.EnumerateFiles(item.SaveDir, $".{item.Id:N}.*"))
             {
-                try { if (File.Exists(tf)) File.Delete(tf); } catch { }
-                try { if (File.Exists(tf + ".tgpart")) File.Delete(tf + ".tgpart"); } catch { }
+                try { File.Delete(f); } catch { }
             }
         }
+        catch { }
     }
 
     private static async Task RunFfmpegAsync(string ffmpegPath, string[] args, CancellationToken ct)

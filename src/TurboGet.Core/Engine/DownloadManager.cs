@@ -241,6 +241,7 @@ public sealed class DownloadManager : IDisposable
         {
             if (File.Exists(item.FullPath + ".tgpart")) File.Delete(item.FullPath + ".tgpart");
             if (Directory.Exists(item.FullPath + ".tgparts")) Directory.Delete(item.FullPath + ".tgparts", true);
+            if (item.Kind == DownloadKind.YtDlp) YtDlpDownloader.CleanupStreamParts(item); // hidden ".<id>.s0.mp4" parts
             if (deleteFile && wasCompleted && File.Exists(item.FullPath)) File.Delete(item.FullPath);
         }
         catch { /* file in use: leave it */ }

@@ -83,7 +83,9 @@ public sealed class HttpDownloader
         long baseDownloadedOffset,
         long grandTotalBytes,
         string? userAgent,
-        CancellationToken ct)
+        CancellationToken ct,
+        List<Segment>? resumeSegments = null,
+        Action<long>? onLengthKnown = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
         var temp = destPath + ".tgpart";
@@ -99,6 +101,8 @@ public sealed class HttpDownloader
             SupportsResume = knownLength > 0,
             Probed = knownLength > 0,
         };
+        // Segments saved from a paused run of this same stream: RunAsync resumes them if the .tgpart is still there.
+        if (resumeSegments is { Count: > 0 } && knownLength > 0) sub.Segments = resumeSegments;
 
         if (!sub.Probed)
         {
@@ -107,6 +111,7 @@ public sealed class HttpDownloader
             sub.SupportsResume = probe.AcceptsRanges;
             sub.Probed = true;
         }
+        onLengthKnown?.Invoke(sub.TotalBytes);
 
         if (grandTotalBytes <= 0 && sub.TotalBytes > 0)
             grandTotalBytes = baseDownloadedOffset + sub.TotalBytes;
@@ -133,6 +138,7 @@ public sealed class HttpDownloader
                 parentItem.TotalBytes = grandTotalBytes;
             }
             sub.TotalBytes = ex.ActualLength;
+            onLengthKnown?.Invoke(sub.TotalBytes);
             sub.Segments = new List<Segment>();
             await RunAsync(sub, parentItem, temp, baseDownloadedOffset, grandTotalBytes, ct).ConfigureAwait(false);
         }

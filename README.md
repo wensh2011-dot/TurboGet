@@ -36,15 +36,15 @@
 - `TurboGet.exe`: البرنامج نفسه، يعمل مباشرة دون تثبيت (لا يحتاج تثبيت .NET).
 - `README-Install.txt`: خطوات التثبيت المختصرة.
 
-> **ملاحظة عن ffmpeg:** الحزمة لا تتضمن `ffmpeg`. بدونه يحمّل يوتيوب أفضل ملف جاهز (غالباً 360p–720p) ولا يعمل التحويل إلى MP3 ولا دمج HLS.
-> لتفعيل الجودة العالية ضع `ffmpeg.exe` في مجلد `tools` بجانب `TurboGet.exe` (أو في أي مجلد ضمن `PATH`).
-> وإذا وضعته في `tools\ffmpeg.exe` داخل المشروع فسيضمّه `package.ps1` إلى الحزمة تلقائياً.
+> **ملاحظة عن ffmpeg:** يحتاجه البرنامج لجودة يوتيوب العالية (1080p وما فوق) والتحويل إلى MP3 ودمج HLS.
+> عند أول بناء يحمّل `package.ps1` الإصدار 9.1 من [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) (حوالي 114 MB) ويتحقق من بصمته SHA-256 ثم يضعه في `tools\ffmpeg.exe` ويضمّه إلى الحزمة مع ترخيصه (GPL).
+> الملف غير مرفوع في git لأن GitHub يرفض الملفات الأكبر من 100 MB.
 
 ### تثبيت إضافة المتصفح (Chrome / Edge / Brave)
 1. افتح `chrome://extensions` أو `edge://extensions` في المتصفح.
 2. فعّل **وضع المطوّر (Developer mode)**.
 3. اضغط **تحميل إضافة غير محزّمة (Load unpacked)** واختر المجلد:
-   `c:\Users\wensh\Documents\antigravity\zealous-borg\extension` (أو مجلد `extension` الموجود بجانب `TurboGet.exe`).
+   مجلد `extension` في المشروع (أو مجلد `TurboGet-Extension` الذي يضعه المثبّت على سطح المكتب، أو مجلد `extension` بجانب `TurboGet.exe`).
 
 ---
 

@@ -70,6 +70,12 @@ public class DownloadItem : ObservableObject
     public FileCategory Category { get; set; } = FileCategory.Other;
     public List<Segment> Segments { get; set; } = new();
 
+    // yt-dlp multi-stream downloads (video + audio): which resolved stream <see cref="Segments"/> belong to,
+    // so a paused download can resume that stream instead of starting over.
+    public int YtStreamIndex { get; set; } = -1;
+    public string? YtStreamExt { get; set; }
+    public long YtStreamTotal { get; set; } = -1;
+
     public string SaveDir { get => _saveDir; set => Set(ref _saveDir, value); }
 
     public string FileName
