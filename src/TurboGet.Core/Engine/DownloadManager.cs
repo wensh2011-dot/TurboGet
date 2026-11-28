@@ -22,6 +22,7 @@ public sealed class DownloadManager : IDisposable
     private readonly object _lock = new();
     private readonly List<DownloadItem> _items = new();
     private readonly Dictionary<Guid, (CancellationTokenSource Cts, Task Task)> _running = new();
+    private readonly Dictionary<string, Task<DownloadItem>> _pendingAdds = new();
     private readonly SpeedLimiter _limiter = new();
     private readonly HttpDownloader _http;
     private readonly HlsDownloader _hls;
@@ -82,6 +83,9 @@ public sealed class DownloadManager : IDisposable
         if (!Uri.TryCreate(req.Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             throw new ArgumentException("Only http/https links are supported.", nameof(req));
 
+        var key = req.Url + "\n" + (req.Quality ?? "");
+        TaskCompletionSource<DownloadItem> adding = null!;
+        Task<DownloadItem>? pending;
         lock (_lock)
         {
             var dup = _items.FirstOrDefault(i => i.Url == req.Url && i.Quality == req.Quality && i.Status != DownloadStatus.Completed);
@@ -102,9 +106,41 @@ public sealed class DownloadManager : IDisposable
                 else if (req.Start) Start(dup);
                 return dup;
             }
-        }
 
-        var kind = (!string.IsNullOrWhiteSpace(req.Quality) || YtDlpDownloader.LooksLikeVideoSite(req.Url)) ? DownloadKind.YtDlp
+            // The same link is already being added (the item only joins _items after the probe, which can take
+            // seconds). A second request in that window — the browser sending the hand-off twice, a retried
+            // request, two extension copies — used to pass the check above and create "name (1).ext".
+            if (!_pendingAdds.TryGetValue(key, out pending))
+            {
+                adding = new TaskCompletionSource<DownloadItem>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _pendingAdds[key] = adding.Task;
+            }
+        }
+        if (pending != null) return await pending.ConfigureAwait(false);
+
+        try
+        {
+            var added = await AddNewAsync(req, ct).ConfigureAwait(false);
+            adding.TrySetResult(added);
+            return added;
+        }
+        catch (Exception ex)
+        {
+            adding.TrySetException(ex);
+            _ = adding.Task.Exception; // observed: a waiting duplicate gets it, otherwise nobody needs it
+            throw;
+        }
+        finally
+        {
+            // AddNewAsync put the item in _items (under the lock) before this runs, so there is no gap
+            // in which a new request finds neither the pending add nor the item.
+            lock (_lock) _pendingAdds.Remove(key);
+        }
+    }
+
+    private async Task<DownloadItem> AddNewAsync(AddRequest req, CancellationToken ct)
+    {
+        var kind =(!string.IsNullOrWhiteSpace(req.Quality) || YtDlpDownloader.LooksLikeVideoSite(req.Url)) ? DownloadKind.YtDlp
                  : LooksLikeHls(req.Url) ? DownloadKind.Hls : DownloadKind.Http;
 
         var item = new DownloadItem

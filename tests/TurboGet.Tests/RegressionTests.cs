@@ -137,6 +137,22 @@ public sealed class RegressionTests : IDisposable
     }
 
     [Fact]
+    public async Task SameLinkAddedTwiceAtOnce_CreatesOneDownload()
+    {
+        // What the browser did: two /add requests for the same link within a millisecond.
+        using var server = new TestServer(256 * 1024);
+        using var mgr = NewManager();
+        var req = new AddRequest(server.BaseUrl + "/file.bin", FileName: "setup.zip");
+
+        var results = await Task.WhenAll(mgr.AddAsync(req), mgr.AddAsync(req), mgr.AddAsync(req));
+
+        Assert.Single(mgr.Snapshot());
+        Assert.All(results, r => Assert.Same(results[0], r));
+        await WaitAsync(results[0], DownloadStatus.Completed);
+        Assert.False(File.Exists(Path.Combine(results[0].SaveDir, "setup (1).zip")));
+    }
+
+    [Fact]
     public async Task StartNow_OverridesItemSchedule()
     {
         using var server = new TestServer(256 * 1024);
