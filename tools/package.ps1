@@ -54,6 +54,8 @@ try {
     Write-Host "Warning: Could not sign binaries: $($_.Exception.Message)"
 }
 
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $dist 'LICENSE.txt') -Force
+
 # Bundle Browser Extension and unpacked yt-dlp engine
 Copy-Item (Join-Path $root 'extension') (Join-Path $dist 'extension') -Recurse -Force
 $toolsDst = Join-Path $dist 'tools'
