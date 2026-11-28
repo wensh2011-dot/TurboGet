@@ -334,6 +334,7 @@
                          VirtualizingPanel.IsVirtualizing="True" MouseDoubleClick="List_DoubleClick" KeyDown="List_KeyDown">
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="نافذة التقدم والتفاصيل" Click="Ctx_Progress"/>
                             <MenuItem Header="فتح الملف" Click="Ctx_Open"/>
                             <MenuItem Header="إظهار في المجلد" Click="Ctx_Folder"/>
                             <MenuItem Header="نسخ الرابط" Click="Ctx_CopyUrl"/>

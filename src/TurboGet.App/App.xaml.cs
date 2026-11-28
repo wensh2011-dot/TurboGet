@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -24,6 +25,8 @@ public partial class App : Application
     private bool _exiting;
     private string? _unavailableDownloadDir;
     private string? _fallbackDownloadDir;
+    private readonly Dictionary<Guid, ProgressWindow> _progressWindows = new();
+    private readonly Dictionary<string, DownloadInfoDialog> _infoDialogs = new();
 
     public static new App Current => (App)Application.Current;
 
@@ -99,6 +102,7 @@ public partial class App : Application
             ShowMainWindow();
             if (MainWindow is MainWindow mw) mw.ShowAddDialog(req);
         }));
+        Bridge.ConfirmRequested += req => Dispatcher.BeginInvoke(new Action(() => ShowInfoDialog(req)));
         BridgeRunning = Bridge.TryStart();
     }
 
@@ -128,16 +132,65 @@ public partial class App : Application
         };
     }
 
+    // ------------------------------------------------------------------ download windows
+
+    /// <summary>File-info window for a download handed over by the browser; one per link.</summary>
+    public void ShowInfoDialog(AddRequest req)
+    {
+        if (_exiting) return;
+        var key = DownloadInfoDialog.KeyFor(req);
+        if (_infoDialogs.TryGetValue(key, out var open))
+        {
+            // The browser sent the same link again while its window is still open.
+            open.Activate();
+            return;
+        }
+        var dlg = new DownloadInfoDialog(req);
+        _infoDialogs[key] = dlg;
+        dlg.Closed += (_, _) => _infoDialogs.Remove(key);
+        dlg.Show();
+    }
+
+    /// <summary>Opens (or brings forward) the progress window of a download.</summary>
+    public void ShowProgress(DownloadItem item, bool force = false)
+    {
+        if (_exiting || (!force && !Settings.ShowProgressWindow)) return;
+        if (_progressWindows.TryGetValue(item.Id, out var open))
+        {
+            open.Show();
+            if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
+        var win = new ProgressWindow(item);
+        _progressWindows[item.Id] = win;
+        win.Closed += (_, _) => _progressWindows.Remove(item.Id);
+        win.Show();
+    }
+
     // Manager events arrive on worker / bridge threads: marshal everything that touches UI or the tray icon.
     private void OnItemAdded(DownloadItem item) => Dispatcher.BeginInvoke(new Action(() =>
     {
+        if (Settings.ShowProgressWindow && item.Status == DownloadStatus.Queued
+            && (item.ScheduledAt == null || item.ScheduledAt <= DateTime.Now))
+        {
+            ShowProgress(item); // the progress window replaces popping up the main window
+            return;
+        }
         ShowMainWindow();
-        Balloon(2500, "بدأ التحميل السريع (16 قناة)", item.FileName, Forms.ToolTipIcon.Info);
+        Balloon(2500, "أُضيف تحميل جديد", item.FileName, Forms.ToolTipIcon.Info);
     }));
 
     private void OnItemCompleted(DownloadItem item) => Dispatcher.BeginInvoke(new Action(() =>
     {
         _lastCompletedPath = item.FullPath;
+        if (item.OpenFileWhenDone) TurboGet.App.MainWindow.OpenFile(item);
+        if (item.OpenFolderWhenDone) TurboGet.App.MainWindow.ShowInFolder(item);
+        if (Settings.ShowCompletedDialog && !_exiting)
+        {
+            new CompletedDialog(item).Show();
+            return;
+        }
         Balloon(4000, "اكتمل التحميل", item.FileName, Forms.ToolTipIcon.Info);
     }));
 

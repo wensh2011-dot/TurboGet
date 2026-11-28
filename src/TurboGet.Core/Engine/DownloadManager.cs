@@ -13,7 +13,9 @@ public sealed record AddRequest(
     int? Connections = null,
     bool Start = true,
     DateTime? ScheduledAt = null,
-    string? Quality = null);
+    string? Quality = null,
+    string? Description = null,
+    FileCategory? Category = null);
 
 /// <summary>Owns the download list: queueing, scheduling, concurrency, persistence.</summary>
 public sealed class DownloadManager : IDisposable
@@ -56,6 +58,13 @@ public sealed class DownloadManager : IDisposable
     public IReadOnlyList<DownloadItem> Snapshot()
     {
         lock (_lock) return _items.ToList();
+    }
+
+    /// <summary>The unfinished download of this link, if it is already in the list.</summary>
+    public DownloadItem? FindUnfinished(string url, string? quality)
+    {
+        lock (_lock)
+            return _items.FirstOrDefault(i => i.Url == url && i.Quality == quality && i.Status != DownloadStatus.Completed);
     }
 
     public double TotalSpeed
@@ -153,6 +162,7 @@ public sealed class DownloadManager : IDisposable
             Connections = Math.Clamp(req.Connections ?? Settings.Connections, 1, 32),
             ScheduledAt = req.ScheduledAt,
             Kind = kind,
+            Description = string.IsNullOrWhiteSpace(req.Description) ? null : req.Description.Trim(),
         };
 
         string name;
@@ -198,10 +208,9 @@ public sealed class DownloadManager : IDisposable
             }
         }
 
-        item.Category = FileUtil.Categorize(name);
-        item.SaveDir = req.SaveDir ?? (Settings.CategorizeFiles
-            ? Path.Combine(Settings.DownloadDir, FileUtil.FolderNames[item.Category])
-            : Settings.DownloadDir);
+        item.Category = req.Category ?? FileUtil.Categorize(name);
+        item.CategoryLocked = req.Category != null;
+        item.SaveDir = req.SaveDir ?? Settings.DirFor(item.Category);
 
         lock (_lock)
         {
@@ -368,7 +377,7 @@ public sealed class DownloadManager : IDisposable
             else await _http.DownloadAsync(item, cts.Token).ConfigureAwait(false);
 
             item.Segments = new List<Segment>();
-            item.Category = FileUtil.Categorize(item.FileName);
+            if (!item.CategoryLocked) item.Category = FileUtil.Categorize(item.FileName);
             item.CompletedAt = DateTime.Now;
             item.Speed = 0;
             item.ForceStart = false;

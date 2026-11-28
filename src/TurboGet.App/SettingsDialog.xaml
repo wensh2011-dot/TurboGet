@@ -60,6 +60,9 @@
                 <StackPanel>
                     <CheckBox x:Name="MinimizeTrayCheck" Content="تصغير البرنامج إلى شريط المهام (Tray) عند الإغلاق"/>
                     <CheckBox x:Name="StartupCheck" Content="تشغيل البرنامج تلقائياً مع بدء تشغيل ويندوز"/>
+                    <CheckBox x:Name="AskCheck" Content="عرض معلومات الملف قبل بدء تحميلات المتصفح"/>
+                    <CheckBox x:Name="ProgressWindowCheck" Content="عرض نافذة تقدم التحميل عند البدء"/>
+                    <CheckBox x:Name="CompletedCheck" Content="عرض نافذة «اكتمل التحميل» عند انتهاء كل تحميل"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="منفذ إضافة المتصفح" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,6"/>

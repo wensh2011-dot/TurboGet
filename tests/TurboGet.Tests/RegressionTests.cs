@@ -153,6 +153,37 @@ public sealed class RegressionTests : IDisposable
     }
 
     [Fact]
+    public async Task RememberedCategoryFolder_AndChosenCategory_AreUsed()
+    {
+        using var server = new TestServer(64 * 1024);
+        var videoDir = Path.Combine(_dir, "my-videos");
+        using var mgr = NewManager(s => s.CategoryDirs["Video"] = videoDir);
+
+        // A .bin file the user filed under "Video" in the file-info window.
+        var item = await mgr.AddAsync(new AddRequest(server.BaseUrl + "/file.bin", FileName: "clip.bin",
+            Category: FileCategory.Video, Description: "  match  "));
+        Assert.Equal(videoDir, item.SaveDir);
+        Assert.Equal("match", item.Description);
+        await WaitAsync(item, DownloadStatus.Completed);
+        Assert.Equal(FileCategory.Video, item.Category); // not re-detected as "Other" from the name
+        Assert.True(File.Exists(Path.Combine(videoDir, "clip.bin")));
+    }
+
+    [Fact]
+    public async Task PerDownloadSpeedLimit_SlowsOnlyThatDownload()
+    {
+        using var server = new TestServer(600 * 1024);
+        using var mgr = NewManager();
+        var item = await mgr.AddAsync(new AddRequest(server.BaseUrl + "/file.bin", Start: false));
+        item.SpeedLimitKBps = 200; // 600 KB at 200 KB/s (1 s burst allowed) takes about 2 s
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        mgr.Start(item);
+        await WaitAsync(item, DownloadStatus.Completed);
+        Assert.True(sw.Elapsed > TimeSpan.FromSeconds(1.5), $"finished in {sw.Elapsed.TotalSeconds:0.00}s despite the limit");
+        Assert.Equal(TestServer.Sha(server.Blob), TestServer.Sha(File.ReadAllBytes(item.FullPath)));
+    }
+
+    [Fact]
     public async Task StartNow_OverridesItemSchedule()
     {
         using var server = new TestServer(256 * 1024);

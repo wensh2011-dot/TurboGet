@@ -1,7 +1,7 @@
 <Window x:Class="TurboGet.App.SetupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="معالج تثبيت TurboGet — الإصدار 1.2.0"
+        Title="معالج تثبيت TurboGet — الإصدار 1.3.0"
         Width="620" Height="520" ResizeMode="NoResize"
         FlowDirection="RightToLeft" FontFamily="{StaticResource UiFont}" TextOptions.TextFormattingMode="Display"
         Background="{StaticResource BgBrush}" WindowStartupLocation="CenterScreen">
@@ -20,7 +20,7 @@
                 <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource OnAccentBrush}"/>
             </Border>
             <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="معالج تثبيت TurboGet (1.2.0)" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="معالج تثبيت TurboGet (1.3.0)" FontSize="18" FontWeight="SemiBold"/>
                 <TextBlock Text="مدير التحميلات السريع بـ 16 قناة متوازية مع إضافة المتصفح الذكية"
                            FontSize="12.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
             </StackPanel>

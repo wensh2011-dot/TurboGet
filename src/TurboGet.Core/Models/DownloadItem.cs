@@ -53,6 +53,7 @@ public class DownloadItem : ObservableObject
     private double _ytDlpPercent = -1;
     private DateTime? _scheduledAt;
     private string _saveDir = "";
+    private int _speedLimitKBps;
 
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Url { get; set; } = "";
@@ -68,6 +69,26 @@ public class DownloadItem : ObservableObject
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? CompletedAt { get; set; }
     public FileCategory Category { get; set; } = FileCategory.Other;
+    /// <summary>The user picked the category: keep it instead of re-detecting it from the final file name.</summary>
+    public bool CategoryLocked { get; set; }
+    public string? Description { get; set; }
+
+    /// <summary>Speed limit for this download only, in KB/s (0 = none). Applies on top of the global limit.</summary>
+    public int SpeedLimitKBps
+    {
+        get => _speedLimitKBps;
+        set
+        {
+            var v = Math.Max(0, value);
+            if (Set(ref _speedLimitKBps, v)) Limiter.BytesPerSecond = v * 1024L;
+        }
+    }
+
+    [JsonIgnore] public Engine.SpeedLimiter Limiter { get; } = new();
+
+    // What to do when this download finishes (set from its progress window; not saved).
+    [JsonIgnore] public bool OpenFileWhenDone { get; set; }
+    [JsonIgnore] public bool OpenFolderWhenDone { get; set; }
     public List<Segment> Segments { get; set; } = new();
 
     // yt-dlp multi-stream downloads (video + audio): which resolved stream <see cref="Segments"/> belong to,

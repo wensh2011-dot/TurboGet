@@ -10,7 +10,7 @@ The app's interface is in Arabic (right-to-left).
 
 Get the latest installer from the [**Releases**](https://github.com/wensh2011-dot/TurboGet/releases/latest) page:
 
-1. Download `TurboGet-Setup-v1.2.zip` and extract it.
+1. Download `TurboGet-Setup-v1.3.zip` and extract it.
 2. Run `TurboGet-Setup.exe` and click **Install**.
    It installs to `%LOCALAPPDATA%\Programs\TurboGet`, creates Desktop and Start-menu shortcuts,
    and puts the browser extension on your Desktop.
@@ -35,6 +35,14 @@ No .NET installation is needed — the package is self-contained and already inc
   so every connection stays busy until the last byte.
 - Pause and resume at any time without corrupting the file. Progress is saved while downloading,
   so downloads survive crashes, restarts and power cuts.
+
+**Download windows**
+- File-info window for downloads from the browser: category, save location (remembered per category),
+  description, file size and type, with **Start download**, **Download later** or **Cancel**.
+- Progress window for each download: status, size, speed, time left, a per-download speed limit,
+  actions on completion, and a map of where each connection starts and how far it has got.
+- Download-complete window with **Open**, **Open with…** and **Open folder**.
+- Each window can be turned off in Settings.
 
 **Video capture from the browser**
 - The extension (Manifest V3) detects media requests (`mp4`, `webm`, `mkv`, `mp3`, `m3u8`, …) and shows a
@@ -72,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File tools\package.ps1
 ```
 
 The package is written to `dist\TurboGet\`, and a copy is placed on your Desktop
-(`TurboGet-Installer` folder and `TurboGet-Setup-v1.2.zip`).
+(`TurboGet-Installer` folder and `TurboGet-Setup-v1.3.zip`).
 
 On the first build, `package.ps1` downloads FFmpeg 9.1 from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)
 (about 114 MB), verifies its SHA-256 checksum, and stores it in `tools\ffmpeg.exe`.

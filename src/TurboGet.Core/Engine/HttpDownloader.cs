@@ -403,6 +403,7 @@ public sealed class HttpDownloader
                     }
 
                     await _limiter.WaitAsync(n, ct).ConfigureAwait(false);
+                    await ctx.ProgressTarget.Limiter.WaitAsync(n, ct).ConfigureAwait(false);
 
                     int allowed;
                     bool finished;

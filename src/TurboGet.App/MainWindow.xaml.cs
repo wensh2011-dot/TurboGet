@@ -289,8 +289,7 @@ public partial class MainWindow : Window
     {
         if (DownloadList.SelectedItem is not DownloadRow row) return;
         if (row.Item.IsCompleted) OpenFile(row.Item);
-        else if (row.Item.CanPause) Manager.Pause(row.Item);
-        else Manager.Start(row.Item);
+        else App.Current.ShowProgress(row.Item, force: true);
     }
 
     private void List_KeyDown(object sender, KeyEventArgs e)
@@ -308,6 +307,11 @@ public partial class MainWindow : Window
     private void Ctx_Folder(object sender, RoutedEventArgs e)
     {
         if (DownloadList.SelectedItem is DownloadRow r) ShowInFolder(r.Item);
+    }
+
+    private void Ctx_Progress(object sender, RoutedEventArgs e)
+    {
+        if (DownloadList.SelectedItem is DownloadRow r) App.Current.ShowProgress(r.Item, force: true);
     }
 
     private void Ctx_CopyUrl(object sender, RoutedEventArgs e)
@@ -340,13 +344,13 @@ public partial class MainWindow : Window
         foreach (var i in sel) await Manager.RemoveAsync(i, true);
     }
 
-    private static void OpenFile(DownloadItem item)
+    internal static void OpenFile(DownloadItem item)
     {
         if (!File.Exists(item.FullPath)) return;
         try { Process.Start(new ProcessStartInfo(item.FullPath) { UseShellExecute = true }); } catch { }
     }
 
-    private static void ShowInFolder(DownloadItem item)
+    internal static void ShowInFolder(DownloadItem item)
     {
         try
         {

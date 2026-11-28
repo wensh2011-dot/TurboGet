@@ -502,6 +502,8 @@ public sealed class YtDlpDownloader
         }
 
         var rate = _limiter.BytesPerSecond;
+        var own = item.Limiter.BytesPerSecond;
+        if (own > 0 && (rate <= 0 || own < rate)) rate = own;
         if (rate > 0)
         {
             psi.ArgumentList.Add("--limit-rate");

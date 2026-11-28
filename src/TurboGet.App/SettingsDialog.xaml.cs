@@ -22,6 +22,9 @@ public partial class SettingsDialog : Window
         SchedEndBox.Text = s.ScheduleEnd;
         MinimizeTrayCheck.IsChecked = s.MinimizeToTray;
         StartupCheck.IsChecked = s.StartWithWindows;
+        AskCheck.IsChecked = s.AskBeforeDownload;
+        ProgressWindowCheck.IsChecked = s.ShowProgressWindow;
+        CompletedCheck.IsChecked = s.ShowCompletedDialog;
         PortBox.Text = s.ServerPort.ToString();
     }
 
@@ -65,6 +68,9 @@ public partial class SettingsDialog : Window
 
         s.MinimizeToTray = MinimizeTrayCheck.IsChecked == true;
         s.StartWithWindows = StartupCheck.IsChecked == true;
+        s.AskBeforeDownload = AskCheck.IsChecked == true;
+        s.ShowProgressWindow = ProgressWindowCheck.IsChecked == true;
+        s.ShowCompletedDialog = CompletedCheck.IsChecked == true;
         App.ApplyStartWithWindows(s.StartWithWindows);
 
         if (int.TryParse(PortBox.Text, out var p) && p is >= 1024 and <= 65535)

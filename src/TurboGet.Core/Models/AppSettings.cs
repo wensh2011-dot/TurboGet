@@ -22,6 +22,23 @@ public class AppSettings
     public bool MinimizeToTray { get; set; } = true;
     public bool AutoStartNewDownloads { get; set; } = true;
 
+    /// <summary>Show the file-info window for downloads handed over by the browser, instead of starting them directly.</summary>
+    public bool AskBeforeDownload { get; set; } = true;
+    /// <summary>Open a progress window (speed, connections, completion options) when a download starts.</summary>
+    public bool ShowProgressWindow { get; set; } = true;
+    /// <summary>Show the "download complete" window (open / open with / open folder) when a download finishes.</summary>
+    public bool ShowCompletedDialog { get; set; } = true;
+    /// <summary>Folder chosen for a category with "remember this path", keyed by <see cref="FileCategory"/> name.</summary>
+    public Dictionary<string, string> CategoryDirs { get; set; } = new();
+
+    /// <summary>Default save folder for a file of this category.</summary>
+    public string DirFor(FileCategory category)
+    {
+        if (CategoryDirs.TryGetValue(category.ToString(), out var dir) && !string.IsNullOrWhiteSpace(dir))
+            return dir;
+        return CategorizeFiles ? Path.Combine(DownloadDir, Engine.FileUtil.FolderNames[category]) : DownloadDir;
+    }
+
     public static string DataDir { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TurboGet");
 

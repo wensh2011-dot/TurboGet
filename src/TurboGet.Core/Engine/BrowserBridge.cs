@@ -21,6 +21,12 @@ public sealed class BrowserBridge : IDisposable
     /// <summary>Raised when the extension asks to show the "add download" dialog instead of downloading directly.</summary>
     public event Action<AddRequest>? PromptRequested;
 
+    /// <summary>
+    /// Raised instead of adding directly when <see cref="Models.AppSettings.AskBeforeDownload"/> is on:
+    /// the app shows the file-info window (start now / later / cancel) for this request.
+    /// </summary>
+    public event Action<AddRequest>? ConfirmRequested;
+
     public int Port { get; }
 
     public BrowserBridge(DownloadManager manager, int port)
@@ -129,6 +135,13 @@ public sealed class BrowserBridge : IDisposable
                 {
                     PromptRequested?.Invoke(add);
                     await WriteAsync(res, 200, new { ok = true, prompted = true }).ConfigureAwait(false);
+                }
+                else if (_manager.Settings.AskBeforeDownload && ConfirmRequested is { } confirm
+                         && _manager.FindUnfinished(add.Url, add.Quality) == null)
+                {
+                    // A link already in the list just resumes (AddAsync below); only new links ask first.
+                    confirm(add);
+                    await WriteAsync(res, 200, new { ok = true, prompted = true, name = dto.FileName }).ConfigureAwait(false);
                 }
                 else
                 {

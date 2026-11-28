@@ -12,7 +12,7 @@ Start-Sleep -Milliseconds 400
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force $dist | Out-Null
 
-Write-Host "Publishing TurboGet v1.2.0 (win-x64 unpacked to preserve Microsoft runtime signatures)..."
+Write-Host "Publishing TurboGet v1.3.0 (win-x64 unpacked to preserve Microsoft runtime signatures)..."
 dotnet publish (Join-Path $root 'src\TurboGet.App\TurboGet.App.csproj') `
     -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=false `
@@ -113,7 +113,7 @@ if (Test-Path $ffmpegSrc) {
 
 $readme = @"
 ============================================================
-   TurboGet Download Manager v1.2.0 - Setup Guide
+   TurboGet Download Manager v1.3.0 - Setup Guide
 ============================================================
 
 1. Run: TurboGet-Setup.exe
@@ -147,7 +147,7 @@ if (Test-Path $deskInstaller) { Remove-Item $deskInstaller -Recurse -Force -Erro
 New-Item -ItemType Directory -Force $deskInstaller | Out-Null
 Copy-Item "$dist\*" $deskInstaller -Recurse -Force
 
-$zipPath = Join-Path $desktop 'TurboGet-Setup-v1.2.zip'
+$zipPath = Join-Path $desktop 'TurboGet-Setup-v1.3.zip'
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force -ErrorAction SilentlyContinue }
 Compress-Archive -Path "$dist\*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
 

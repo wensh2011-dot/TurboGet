@@ -423,6 +423,7 @@ public sealed class HlsDownloader
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new TimeoutException("Segment stalled"); }
                 if (n == 0) break;
                 await _limiter.WaitAsync(n, ct).ConfigureAwait(false);
+                await ctx.Item.Limiter.WaitAsync(n, ct).ConfigureAwait(false);
                 ms.Write(buf, 0, n);
                 counted += n;
                 Interlocked.Add(ref ctx.Received, n);
