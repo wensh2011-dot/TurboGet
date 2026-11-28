@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>TurboGet</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+    </div>
+    <div class="title">
+      <h1>TurboGet</h1>
+      <span id="state" class="state">جارٍ الفحص…</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>الملفات المكتشفة في هذه الصفحة</h2>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden>لا توجد فيديوهات مكتشفة. شغّل الفيديو لثوانٍ ثم افتح هذه النافذة.</p>
+  </section>
+
+  <section class="settings">
+    <label class="switch">
+      <input type="checkbox" id="intercept">
+      <span class="slider"></span>
+      <span class="label">التقاط تحميلات المتصفح تلقائياً</span>
+    </label>
+    <div class="port">
+      <label for="port">منفذ البرنامج</label>
+      <input id="port" type="number" min="1024" max="65535">
+    </div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

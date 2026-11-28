@@ -1,0 +1,35 @@
+<Window x:Class="TurboGet.App.BrowserGuideDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ربط المتصفح والتقاط الفيديو"
+        Width="580" SizeToContent="Height" ResizeMode="NoResize"
+        FlowDirection="RightToLeft" FontFamily="{StaticResource UiFont}"
+        Background="{StaticResource SurfaceBrush}" WindowStartupLocation="CenterOwner">
+
+    <Border Padding="24,22" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+        <StackPanel>
+            <TextBlock Text="تثبيت إضافة المتصفح (Chrome / Edge / Brave)" FontSize="18" FontWeight="Bold" Margin="0,0,0,12"/>
+            <TextBlock Text="تتيح الإضافة إظهار زر «تحميل الفيديو» فوق أي فيديو يشتغل في المتصفح، والتقاط روابط التحميل وروابط البث (m3u8) تلقائياً."
+                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,16"/>
+
+            <Border Background="{StaticResource CardBrush}" CornerRadius="6" Padding="16,14" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="خطوات التثبيت السريع:" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock Text="1. اضغط على زر «فتح مجلد الإضافة» بالأسفل." Margin="0,4" Foreground="{StaticResource TextBrush}"/>
+                    <TextBlock Text="2. في متصفح Chrome أو Edge افتح صفحة الإضافات: chrome://extensions أو edge://extensions" Margin="0,4" Foreground="{StaticResource TextBrush}"/>
+                    <TextBlock Text="3. فعّل خيار «وضع المطوّر» (Developer mode) في أعلى الصفحة." Margin="0,4" Foreground="{StaticResource TextBrush}"/>
+                    <TextBlock Text="4. اضغط على «تحميل إضافة غير محزّمة» (Load unpacked) واختر مجلد extension." Margin="0,4" Foreground="{StaticResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="مسار مجلد الإضافة:" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,14,0,6"/>
+            <TextBox x:Name="PathBox" IsReadOnly="True" FlowDirection="LeftToRight"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button Style="{StaticResource GhostButton}" Content="نسخ المسار" Click="Copy_Click" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource GhostButton}" Content="فتح مجلد الإضافة" Click="OpenFolder_Click" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource PrimaryButton}" Content="إغلاق" Click="Close_Click" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

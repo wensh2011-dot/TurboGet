@@ -1,0 +1,222 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using TurboGet.Core.Engine;
+using TurboGet.Core.Models;
+
+namespace TurboGet.Tests;
+
+/// <summary>Regression tests for bugs fixed in the full-project review.</summary>
+public sealed class RegressionTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "turboget-reg-" + Guid.NewGuid().ToString("N"));
+
+    public RegressionTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, true); } catch { }
+    }
+
+    private DownloadManager NewManager(Action<AppSettings>? tweak = null)
+    {
+        var s = new AppSettings { DownloadDir = Path.Combine(_dir, "dl"), Connections = 4, CategorizeFiles = false };
+        tweak?.Invoke(s);
+        return new DownloadManager(s, Path.Combine(_dir, "data"));
+    }
+
+    private static async Task WaitAsync(DownloadItem item, DownloadStatus status, int seconds = 30)
+    {
+        var until = DateTime.UtcNow.AddSeconds(seconds);
+        while (item.Status != status && DateTime.UtcNow < until) await Task.Delay(50);
+        Assert.True(item.Status == status, $"expected {status} but was {item.Status} ({item.Error})");
+    }
+
+    // ------------------------------------------------------------------ file names
+
+    [Fact]
+    public void SanitizeFileName_LongTextAfterDot_DoesNotThrow()
+    {
+        var name = "release-1." + new string('x', 250);
+        var clean = FileUtil.SanitizeFileName(name);
+        Assert.True(clean.Length <= 180);
+        Assert.False(clean.EndsWith('.') || clean.EndsWith(' '));
+    }
+
+    [Theory]
+    [InlineData("nul")]
+    [InlineData("AUX.txt")]
+    [InlineData("con.tar.gz")]
+    [InlineData("COM1")]
+    public void SanitizeFileName_ReservedDeviceNames_AreEscaped(string name)
+    {
+        Assert.StartsWith("_", FileUtil.SanitizeFileName(name));
+    }
+
+    [Fact]
+    public void SanitizeFileName_NormalNames_AreUnchanged()
+    {
+        Assert.Equal("console.log", FileUtil.SanitizeFileName("console.log"));
+        Assert.Equal("video.mp4", FileUtil.SanitizeFileName("video.mp4"));
+    }
+
+    // ------------------------------------------------------------------ schedule
+
+    [Theory]
+    [InlineData("02:30", true)]
+    [InlineData("2:30", true)]
+    [InlineData("23:59", true)]
+    [InlineData("2", false)]        // TimeSpan.TryParse read this as 2 days
+    [InlineData("1.02:00", false)]
+    [InlineData("-01:00", false)]
+    [InlineData("24:00", false)]
+    public void TryParseClock_AcceptsOnlyTimesOfDay(string text, bool ok)
+    {
+        Assert.Equal(ok, AppSettings.TryParseClock(text, out var t));
+        if (ok) Assert.True(t < TimeSpan.FromDays(1));
+    }
+
+    [Fact]
+    public void ScheduleWindow_SameStartAndEnd_MeansAllDay()
+    {
+        using var mgr = NewManager(s => { s.ScheduleEnabled = true; s.ScheduleStart = "00:00"; s.ScheduleEnd = "00:00"; });
+        Assert.True(mgr.InScheduleWindow(DateTime.Today.AddHours(13)));
+    }
+
+    [Fact]
+    public void ScheduleWindow_AcrossMidnight()
+    {
+        using var mgr = NewManager(s => { s.ScheduleEnabled = true; s.ScheduleStart = "23:00"; s.ScheduleEnd = "02:00"; });
+        Assert.True(mgr.InScheduleWindow(DateTime.Today.AddHours(23.5)));
+        Assert.True(mgr.InScheduleWindow(DateTime.Today.AddHours(1)));
+        Assert.False(mgr.InScheduleWindow(DateTime.Today.AddHours(12)));
+    }
+
+    // ------------------------------------------------------------------ manager
+
+    [Fact]
+    public async Task RemoveWithFile_DeletesCompletedFile()
+    {
+        using var server = new TestServer(512 * 1024);
+        using var mgr = NewManager();
+        var item = await mgr.AddAsync(new AddRequest(server.BaseUrl + "/file.bin"));
+        await WaitAsync(item, DownloadStatus.Completed);
+        Assert.True(File.Exists(item.FullPath));
+
+        await mgr.RemoveAsync(item, deleteFile: true);
+        Assert.False(File.Exists(item.FullPath));
+    }
+
+    [Fact]
+    public async Task ScheduledItem_StaysQueuedAcrossRestart()
+    {
+        using var server = new TestServer(64 * 1024);
+        var when = DateTime.Now.AddHours(5);
+        using (var mgr = NewManager())
+        {
+            var item = await mgr.AddAsync(new AddRequest(server.BaseUrl + "/file.bin", ScheduledAt: when));
+            Assert.Equal(DownloadStatus.Queued, item.Status);
+        }
+
+        using var reloaded = NewManager();
+        var again = Assert.Single(reloaded.Snapshot());
+        Assert.Equal(DownloadStatus.Queued, again.Status);
+        Assert.Equal(when, again.ScheduledAt!.Value, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task CorruptList_IsKeptAsideNotOverwritten()
+    {
+        var dataDir = Path.Combine(_dir, "data");
+        Directory.CreateDirectory(dataDir);
+        await File.WriteAllTextAsync(Path.Combine(dataDir, "downloads.json"), "{ not json");
+
+        using var mgr = NewManager();
+        Assert.Empty(mgr.Snapshot());
+        Assert.Single(Directory.GetFiles(dataDir, "downloads.json.corrupt-*"));
+    }
+
+    [Fact]
+    public async Task StartNow_OverridesItemSchedule()
+    {
+        using var server = new TestServer(256 * 1024);
+        using var mgr = NewManager();
+        var item = await mgr.AddAsync(new AddRequest(server.BaseUrl + "/file.bin", ScheduledAt: DateTime.Now.AddHours(5)));
+        mgr.Start(item);
+        await WaitAsync(item, DownloadStatus.Completed);
+    }
+
+    // ------------------------------------------------------------------ http
+
+    [Fact]
+    public async Task Redirect_SameHost_KeepsCookie()
+    {
+        using var server = new TestServer(1024);
+        var item = new DownloadItem { Url = server.BaseUrl + "/redirect.bin", Cookies = "sid=secret" };
+        using var req = Http.CreateRequest(item, item.Url);
+        using var resp = await Http.Client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.Equal("sid=secret", server.LastCookie);
+    }
+
+    [Fact]
+    public async Task Redirect_ToOtherHost_DropsCookie()
+    {
+        using var other = new HeaderCaptureServer();
+        using var server = new TestServer(1024);
+        // "localhost" vs "127.0.0.1": a different host as far as cookies are concerned.
+        server.Redirects["/away"] = $"http://localhost:{other.Port}/file";
+
+        var item = new DownloadItem { Url = server.BaseUrl + "/away", Cookies = "sid=secret" };
+        using var req = Http.CreateRequest(item, item.Url);
+        using var resp = await Http.Client.SendAsync(req);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        var headers = await other.Received.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.DoesNotContain("cookie:", headers.ToLowerInvariant());
+        Assert.Contains("sid=secret", server.LastCookie); // the original host did get it
+    }
+
+    /// <summary>Minimal one-shot HTTP server (IPv4+IPv6) that records the raw request headers.</summary>
+    private sealed class HeaderCaptureServer : IDisposable
+    {
+        private readonly TcpListener _listener;
+        public int Port { get; }
+        public TaskCompletionSource<string> Received { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public HeaderCaptureServer()
+        {
+            _listener = new TcpListener(IPAddress.IPv6Any, 0);
+            _listener.Server.DualMode = true;
+            _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            _ = Task.Run(LoopAsync);
+        }
+
+        private async Task LoopAsync()
+        {
+            try
+            {
+                using var client = await _listener.AcceptTcpClientAsync();
+                var stream = client.GetStream();
+                var sb = new StringBuilder();
+                var buf = new byte[4096];
+                while (!sb.ToString().Contains("\r\n\r\n"))
+                {
+                    var n = await stream.ReadAsync(buf);
+                    if (n == 0) break;
+                    sb.Append(Encoding.ASCII.GetString(buf, 0, n));
+                }
+                var body = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+                await stream.WriteAsync(body);
+                Received.TrySetResult(sb.ToString());
+            }
+            catch (Exception ex) { Received.TrySetException(ex); }
+        }
+
+        public void Dispose()
+        {
+            try { _listener.Stop(); } catch { }
+        }
+    }
+}

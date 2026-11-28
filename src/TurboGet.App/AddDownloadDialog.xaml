@@ -1,0 +1,54 @@
+<Window x:Class="TurboGet.App.AddDownloadDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="إضافة رابط تحميل جديد"
+        Width="600" SizeToContent="Height" ResizeMode="NoResize"
+        FlowDirection="RightToLeft" FontFamily="{StaticResource UiFont}"
+        Background="{StaticResource SurfaceBrush}" WindowStartupLocation="CenterOwner">
+
+    <Border Padding="24,22" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+        <StackPanel>
+            <TextBlock Text="إضافة تحميل جديد" FontSize="18" FontWeight="Bold" Margin="0,0,0,16"/>
+
+            <TextBlock Text="رابط الملف أو الفيديو (HTTP / HTTPS / m3u8)" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,6"/>
+            <TextBox x:Name="UrlBox" FlowDirection="LeftToRight" TextChanged="UrlBox_TextChanged"/>
+            <TextBlock x:Name="ProbeInfo" Foreground="{StaticResource AccentBrush}" FontSize="12" Margin="2,6,0,0" TextWrapping="Wrap"/>
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="150"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="اسم الملف (اختياري)" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,6"/>
+                    <TextBox x:Name="FileNameBox" FlowDirection="LeftToRight" TextChanged="FileNameBox_TextChanged"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="عدد الاتصالات (التسريع)" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,6"/>
+                    <TextBox x:Name="ConnectionsBox" FlowDirection="LeftToRight"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="مجلد الحفظ" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,14,0,6"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="Browse_Click" Content="استعراض…"/>
+                <TextBox x:Name="SaveDirBox" FlowDirection="LeftToRight" TextChanged="SaveDirBox_TextChanged"/>
+            </DockPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                <CheckBox x:Name="ScheduleCheck" VerticalAlignment="Center" Content="جدولة البدء في وقت محدد (HH:mm):" Checked="Schedule_Toggled" Unchecked="Schedule_Toggled"/>
+                <TextBox x:Name="ScheduleTimeBox" VerticalAlignment="Center" Width="95" Margin="12,0,0,0" Text="02:00" FlowDirection="LeftToRight" IsEnabled="False"/>
+            </StackPanel>
+
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource DangerBrush}" FontSize="12.5" Margin="0,10,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                <Button x:Name="CancelBtn" Style="{StaticResource GhostButton}" Content="إلغاء" IsCancel="True" Margin="0,0,8,0"/>
+                <Button x:Name="QueueBtn" Style="{StaticResource GhostButton}" Content="إضافة للانتظار" Click="Queue_Click" Margin="0,0,8,0"/>
+                <Button x:Name="StartBtn" Style="{StaticResource PrimaryButton}" Content="بدء التحميل الآن" Click="Start_Click" IsDefault="True"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
