@@ -55,6 +55,7 @@ try {
 }
 
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $dist 'LICENSE.txt') -Force
+Copy-Item (Join-Path $root 'THIRD-PARTY-NOTICES.md') (Join-Path $dist 'THIRD-PARTY-NOTICES.md') -Force
 
 # Bundle Browser Extension and unpacked yt-dlp engine
 Copy-Item (Join-Path $root 'extension') (Join-Path $dist 'extension') -Recurse -Force

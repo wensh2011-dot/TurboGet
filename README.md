@@ -53,7 +53,7 @@
 المشروع مرخّص بموجب **رخصة MIT** — راجع الملف [`LICENSE`](LICENSE).
 يمكنك استخدام الكود وتعديله وتوزيعه (حتى تجارياً) بشرط الإبقاء على إشعار حقوق النشر ونص الترخيص.
 
-المكوّنات الخارجية المضمّنة في حزمة التثبيت لها تراخيصها الخاصة: `yt-dlp` (Unlicense) و `FFmpeg` (GPL v3، [الكود المصدري](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz)).
+المكوّنات الخارجية المضمّنة في حزمة التثبيت لها تراخيصها الخاصة: `yt-dlp` (Unlicense) و `FFmpeg` (GPL v3، [الكود المصدري](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz)) — التفاصيل في [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 ## عن المشروع
 

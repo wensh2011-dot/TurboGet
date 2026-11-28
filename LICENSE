@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
---------------------------------------------------------------------------------
-Third-party components bundled in the release package (not part of this
-repository's source, and distributed under their own licenses):
-
-- yt-dlp  — The Unlicense (public domain). https://github.com/yt-dlp/yt-dlp
-- FFmpeg 9.1 (gyan.dev "essentials" build) — GNU GPL v3. Its license text ships
-  as tools/ffmpeg-LICENSE.txt; source code: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
-- .NET runtime — MIT License. https://github.com/dotnet/runtime
